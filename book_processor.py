@@ -12,7 +12,6 @@ from config import (
     DRY_RUN,
 )
 from chapters import (
-    find_next_chapter,
     inspect_next_chapter,
     rent_free_chapter,
     open_rented_chapter,
@@ -52,17 +51,9 @@ def process_book(page, book, books):
             print("DRY RUN: Rental skipped.")
             return
 
-        chapter_block = find_next_chapter(
-            page,
-            book["last_available_href"],
-        )
-
-        if chapter_block is None:
-            return
-
         rented = rent_free_chapter(
             page,
-            chapter_block,
+            result["block"],
         )
 
         if not rented:
@@ -108,7 +99,9 @@ def process_book(page, book, books):
         return
 
     html_file = save_page(chapter_page, book)
+
     return html_file
+
 
 
 def parse_book_chapter(html_file):

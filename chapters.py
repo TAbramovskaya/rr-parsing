@@ -18,8 +18,9 @@ from config import (
 )
 
 
-def find_next_chapter(page, href):
-    """Find and return the first rentable chapter block and its index."""
+def inspect_next_chapter(page, href):
+    """Find and inspect the next chapter."""
+
     chapter_blocks = page.locator(CHAPTER_BLOCK_SELECTOR)
 
     for index in range(chapter_blocks.count()):
@@ -32,56 +33,37 @@ def find_next_chapter(page, href):
         if read_button.count() > 0:
             continue
 
-        rent_button = block.get_by_role(
+        view_link = block.locator(
+            f'{READ_LINK_SELECTOR}[href$="{CHAPTER_LINK_SUFFIX}"]'
+        ).filter(has_text=READ_BUTTON_TEXT)
+
+        if view_link.count() > 0:
+            return {
+                "status": "available",
+                "href": view_link.first.get_attribute("href"),
+                "block": block,
+            }
+
+        rental_button = block.get_by_role(
             "button",
             name=RENT_BUTTON_NAME,
             exact=True,
         )
 
-        if rent_button.count() > 0:
+        if rental_button.count() > 0:
             print(f"First rentable chapter found at position {index}.")
-            return block
 
-    print("No rentable chapter found.")
+            return {
+                "status": "action_required",
+                "href": None,
+                "block": block,
+            }
+
+    print("No suitable chapter found.")
     print(f"Chapter blocks found: {chapter_blocks.count()}")
 
     return None
 
-
-def inspect_next_chapter(page, href):
-    """Inspect the next chapter availability."""
-
-    block = find_next_chapter(page, href)
-
-    if block is None:
-        return None
-
-    view_link = block.locator(
-        f'{READ_LINK_SELECTOR}[href$="{CHAPTER_LINK_SUFFIX}"]'
-    ).filter(has_text=READ_BUTTON_TEXT)
-
-    if view_link.count() > 0:
-        return {
-            "status": "available",
-            "href": view_link.first.get_attribute("href"),
-        }
-
-    rental_button = block.get_by_role(
-        "button",
-        name=RENT_BUTTON_NAME,
-        exact=True,
-    )
-
-    if rental_button.count() > 0:
-        return {
-            "status": "action_required",
-            "href": None,
-        }
-
-    return {
-        "status": "unknown",
-        "href": None,
-    }
 
 
 def rent_free_chapter(page, chapter_block):
