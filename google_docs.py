@@ -177,6 +177,7 @@ def write_chapter_text(service, tab_id, chapter_text):
 
 def save_chapter_to_google_docs(
     book_name,
+    short_name,
     chapter_number,
     chapter_text,
 ):
@@ -184,7 +185,7 @@ def save_chapter_to_google_docs(
 
     service = get_google_docs_service()
 
-    chapter_title = f"{book_name} {chapter_number}"
+    chapter_title = f"{short_name} {chapter_number}"
 
     tab_id = create_chapter_tab(
         service,
