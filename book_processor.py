@@ -78,7 +78,7 @@ def process_book(page, book, books):
         book["last_available_href"] = new_href
         save_books(books)
 
-        print("Book configuration updated.")
+        print(f"Book configuration updated: new chapter href {book["last_available_href"]}.")
 
     elif result["status"] == "available":
 
@@ -118,8 +118,6 @@ def parse_book_chapter(html_file):
     if not chapter_text.strip():
         raise ValueError("Extracted chapter text is empty.")
 
-    print(f"Extracted characters: {len(chapter_text)}")
-
     return chapter_text
 
 
@@ -129,15 +127,21 @@ def upload_book_chapter(book, chapter_text):
     if not chapter_text or not chapter_text.strip():
         raise ValueError("Chapter text is empty.")
 
-    chapter_text = str(book["chapter_number"]) + "\n\n" + chapter_text
+    new_chapter_number = book["chapter_number"] + 1
+
+    chapter_text = str(new_chapter_number) + "\n\n" + chapter_text
 
     print("\nUploading chapter to Google Docs...")
 
     save_chapter_to_google_docs(
         book_name=book["name"],
         short_name=book["short_name"],
-        chapter_number=book["chapter_number"],
+        chapter_number=new_chapter_number,
         chapter_text=chapter_text,
     )
 
     print("Chapter uploaded successfully.")
+
+    book["chapter_number"] = new_chapter_number
+
+    print(f"Book configuration updated: new chapter number {book["chapter_number"]}.")
