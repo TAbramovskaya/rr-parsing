@@ -103,7 +103,6 @@ def process_book(page, book, books):
     return html_file
 
 
-
 def parse_book_chapter(html_file):
     """Parse saved HTML chapter and save extracted text."""
 
@@ -129,6 +128,8 @@ def upload_book_chapter(book, chapter_text):
 
     if not chapter_text or not chapter_text.strip():
         raise ValueError("Chapter text is empty.")
+
+    chapter_text = str(book["chapter_number"]) + "\n\n" + chapter_text
 
     print("\nUploading chapter to Google Docs...")
 
