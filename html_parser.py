@@ -1,6 +1,7 @@
 
 from pathlib import Path
 from bs4 import BeautifulSoup
+from config import CHAPTER_END_MARKER
 
 
 def extract_chapter_text(html_path):
@@ -44,6 +45,8 @@ def extract_chapter_text(html_path):
         )
 
     chapter_text = "\n".join(paragraphs)
+
+    chapter_text = chapter_text.strip(CHAPTER_END_MARKER).strip()
 
     print(f"Extracted paragraphs: {len(paragraphs)}")
     print(f"Extracted characters: {len(chapter_text)}")
