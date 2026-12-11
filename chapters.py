@@ -12,53 +12,40 @@ from config import (
     RENTAL_SELECT_SELECTOR,
     FREE_RENTAL_OPTION_VALUE,
     FREE_RENTAL_BUTTON,
-    RENTED_CHAPTER_OPEN_BUTTON,
     PAGE_TIMEOUT,
+    PAYMENT_HISTORY_TEXT,
+    BASE_URL,
 )
 
 
-def find_chapter_block(page, href):
-    """Find a chapter block by its reading URL."""
-
+def find_next_chapter(page, href):
+    """Find and return the first rentable chapter block and its index."""
     chapter_blocks = page.locator(CHAPTER_BLOCK_SELECTOR)
 
     for index in range(chapter_blocks.count()):
         block = chapter_blocks.nth(index)
 
-        links = block.locator("a[href]")
+        read_button = block.locator("a").filter(
+            has_text=READ_BUTTON_TEXT
+        )
 
-        for link_index in range(links.count()):
-            link = links.nth(link_index)
+        if read_button.count() > 0:
+            continue
 
-            if link.get_attribute("href") == href:
-                print(f"Reference chapter found at position {index}.")
-                return index, chapter_blocks
+        rent_button = block.get_by_role(
+            "button",
+            name=RENT_BUTTON_NAME,
+            exact=True,
+        )
 
-    print(f"Reference chapter not found: {href}")
+        if rent_button.count() > 0:
+            print(f"First rentable chapter found at position {index}.")
+            return block
+
+    print("No rentable chapter found.")
     print(f"Chapter blocks found: {chapter_blocks.count()}")
 
-    return None, chapter_blocks
-
-
-def find_next_chapter(page, href):
-    """Find the chapter immediately following the reference chapter."""
-
-    index, chapter_blocks = find_chapter_block(page, href)
-
-    if index is None:
-        return None
-
-    next_index = index + 1
-
-    if next_index >= chapter_blocks.count():
-        print("Next chapter block not found.")
-        return None
-
-    next_block = chapter_blocks.nth(next_index)
-
-    print(f"Next chapter found at position {next_index}.")
-
-    return next_block
+    return None
 
 
 def inspect_next_chapter(page, href):
@@ -139,155 +126,47 @@ def rent_free_chapter(page, chapter_block):
     return True
 
 
-def wait_for_available_chapter(page, href, timeout):
-    """Wait for the newly available chapter link."""
-
-    block = find_next_chapter(page, href)
-
-    if block is None:
-        return None
-
-    view_link = block.locator(
-        f'{READ_LINK_SELECTOR}[href$="{CHAPTER_LINK_SUFFIX}"]'
-    ).filter(has_text=READ_BUTTON_TEXT)
-
-    try:
-        view_link.first.wait_for(
-            state="attached",
-            timeout=timeout,
-        )
-
-        return view_link.first.get_attribute("href")
-
-    except Exception:
-        print("New chapter link was not found.")
-        return None
-
-
-
 def open_rented_chapter(page):
-    """Open the newly rented chapter using the order link or reader button."""
+    """Open the rented chapter using the payment history link."""
 
-    order_page = page
-    context = page.context
+    print("Waiting for the payment confirmation page...")
 
-    rented_link = page.locator(
-        'a[href^="/books/"]'
-    ).filter(
-        has_text="(대여)"
+    payment_row = page.locator("tr").filter(
+        has=page.locator("th", has_text=PAYMENT_HISTORY_TEXT)
     )
 
-    if rented_link.count() == 1:
-        href = rented_link.get_attribute("href")
-
-        print(f"Rented chapter link found: {href}")
-        print("Trying to open the chapter using the order link...")
-
-        rented_url = urljoin(page.url, href)
-
-        try:
-            page.goto(
-                rented_url,
-                wait_until="domcontentloaded",
-                timeout=PAGE_TIMEOUT,
-            )
-
-            if page.url.split("?")[0].endswith("/view"):
-                print("Chapter opened using the rented chapter link.")
-                return page
-
-            print(f"Link did not open the reader: {page.url}")
-
-        except Exception as error:
-            print(f"Could not open rented chapter link: {error}")
-
-        if page.url != order_page.url:
-            page.goto(
-                order_page.url,
-                wait_until="domcontentloaded",
-                timeout=PAGE_TIMEOUT,
-            )
-
-    else:
-        print(
-            f"Rented chapter link count: {rented_link.count()}. "
-            "Using the reader button."
-        )
-
-    print("Trying the web reader button...")
-
-    button = page.get_by_role(
-        "button",
-        name=RENTED_CHAPTER_OPEN_BUTTON,
-        exact=True,
-    )
-
-    button.wait_for(
+    payment_row.wait_for(
         state="visible",
         timeout=PAGE_TIMEOUT,
     )
 
-    if button.count() != 1:
-        raise RuntimeError(
-            f"Expected exactly one web reader button, found {button.count()}."
-        )
+    chapter_link = payment_row.locator("td a")
 
-    existing_pages = list(context.pages)
-
-    button.click()
-
-    try:
-        page.wait_for_url(
-            lambda url: url.split("?")[0].endswith("/view"),
-            timeout=5000,
-        )
-
-        print(f"Chapter opened in current tab: {page.url}")
-        return page
-
-    except PlaywrightTimeoutError:
-        pass
-
-    for candidate in context.pages:
-        if candidate in existing_pages:
-            continue
-
-        try:
-            candidate.wait_for_url(
-                lambda url: url.split("?")[0].endswith("/view"),
-                timeout=PAGE_TIMEOUT,
-            )
-
-            print(f"Chapter opened in new tab: {candidate.url}")
-            return candidate
-
-        except PlaywrightTimeoutError:
-            continue
-
-    raise RuntimeError(
-        "Could not open the chapter using either navigation method."
+    chapter_link.wait_for(
+        state="visible",
+        timeout=PAGE_TIMEOUT,
     )
 
-
-def find_rented_chapter_link(page):
-    """Find the link to the newly rented chapter."""
-
-    link = page.locator(
-        'a[href^="/books/"]'
-    ).filter(
-        has_text="(대여)"
-    )
-
-    if link.count() != 1:
+    if chapter_link.count() != 1:
         raise RuntimeError(
-            f"Expected one rented chapter link, found {link.count()}."
+            f"Expected exactly one chapter link, "
+            f"found {chapter_link.count()}."
         )
 
-    href = link.get_attribute("href")
+    href = chapter_link.get_attribute("href")
 
     if not href:
-        raise RuntimeError("Rented chapter link has no href.")
+        raise RuntimeError("Chapter link has no href.")
+
+    chapter_url = urljoin(page.url, href).rstrip("/") + "/view"
 
     print(f"Rented chapter link found: {href}")
+    print(f"Opening rented chapter: {chapter_url}")
 
-    return href
+    page.goto(
+        chapter_url,
+        wait_until="domcontentloaded",
+        timeout=PAGE_TIMEOUT,
+    )
+
+    return page
