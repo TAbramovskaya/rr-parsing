@@ -110,6 +110,13 @@ def parse_book_chapter(html_file):
     if not chapter_text.strip():
         raise ValueError("Extracted chapter text is empty.")
 
+    text_file = html_file.with_suffix(".txt")
+
+    text_file.write_text(
+        chapter_text,
+        encoding="utf-8",
+    )
+
     return chapter_text
 
 
