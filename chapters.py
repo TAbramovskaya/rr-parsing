@@ -152,3 +152,44 @@ def open_rented_chapter(page):
     )
 
     return page
+
+
+def get_chapter_wait_time(page):
+    """Check whether the book has a free chapter available."""
+
+    book_status = page.locator(
+        '[role="row"]'
+    ).filter(
+        has=page.locator('[role="rowheader"]', has_text=RENTAL_STATUS_ROW_HEADER)
+    )
+
+    if book_status.count() == 0:
+        print("Book availability status not found.")
+        return False
+
+    status_text = book_status.first.inner_text()
+
+    if RENTAL_STATUS_AVAILABLE_MARKER in status_text:
+        return 0
+
+    if RENTAL_STATUS_WAIT_MARKER in status_text:
+        return get_waiting_time(status_text)
+
+    print(f"Unknown availability status: {status_text}")
+    return None
+
+
+def get_waiting_time(text):
+    """Extract waiting time and return it in seconds."""
+
+    hours = re.search(rf"(\d+){re.escape(HOURS_MARKER)}", text)
+    minutes = re.search(rf"(\d+){re.escape(MINUTES_MARKER)}", text)
+    seconds = re.search(rf"(\d+){re.escape(SECONDS_MARKER)}", text)
+
+    total_seconds = (
+        (int(hours.group(1)) * 3600 if hours else 0)
+        + (int(minutes.group(1)) * 60 if minutes else 0)
+        + (int(seconds.group(1)) if seconds else 0)
+    )
+
+    return total_seconds
