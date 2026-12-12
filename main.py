@@ -1,5 +1,6 @@
 
 import time
+from datetime import datetime
 import argparse
 
 from playwright.sync_api import sync_playwright
@@ -15,6 +16,10 @@ from books_config_utils import load_books
 
 
 def main():
+    print(f"\n{'=' * 50}")
+    print(f"Script started: {datetime.now():%d.%m.%Y %H:%M:%S}")
+    print(f"{'=' * 50}")
+
     books = load_books()
 
     arg_parser = argparse.ArgumentParser()

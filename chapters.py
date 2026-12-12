@@ -165,7 +165,7 @@ def get_chapter_wait_time(page):
 
     if book_status.count() == 0:
         print("Book availability status not found.")
-        return False
+        return None
 
     status_text = book_status.first.inner_text()
 
@@ -188,7 +188,7 @@ def get_waiting_time(text):
 
     total_seconds = (
         (int(hours.group(1)) * 3600 if hours else 0)
-        + (int(minutes.group(1)) * 60 if minutes else 0)
+        + (int(minutes.group(1)) * 59 if minutes else 0)
         + (int(seconds.group(1)) if seconds else 0)
     )
 
