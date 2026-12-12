@@ -7,12 +7,10 @@ from google_docs import save_chapter_to_google_docs
 from pathlib import Path
 
 from config import (
-    BASE_URL,
     PAGE_LOAD_DELAY,
-    PAGE_TIMEOUT,
-    CHAPTER_LINK_SUFFIX,
     DRY_RUN,
 )
+
 from chapters import (
     inspect_next_chapter,
     rent_free_chapter,
@@ -84,7 +82,7 @@ def process_book(page, book, books):
 
         print(f"Book configuration updated: new chapter href {book["last_available_href"]}.")
 
-    elif result["status"] == 'no_rent_button_found':
+    elif result["status"] == 'rental_button_not_found':
         print("Rental button not found.")
         return None
 

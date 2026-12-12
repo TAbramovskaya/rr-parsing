@@ -10,7 +10,10 @@ from books_config_utils import load_books
 
 
 def main():
-    books = load_books(test_run=True)
+    print("=" * 60)
+    print("TEST BOOK AVAILABILITY")
+    print("=" * 60)
+    books = load_books()
 
     with sync_playwright() as playwright:
         context, page = start_browser(playwright)

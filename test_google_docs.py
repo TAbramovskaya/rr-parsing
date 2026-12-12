@@ -2,7 +2,7 @@ TEST_BOOK_NAME = "Test"
 TEST_CHAPTER_NUMBER = 1
 
 TEST_TEXT_FILE = (
-    "Desktop/Novel/Test/Test_20261211_000555.txt"
+    "Desktop/Novel/Test/test.txt"
 )
 
 

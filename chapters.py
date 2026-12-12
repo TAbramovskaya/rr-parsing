@@ -1,8 +1,6 @@
 
 import re
 
-from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
-
 from urllib.parse import urljoin
 
 from config import (
@@ -16,13 +14,17 @@ from config import (
     FREE_RENTAL_BUTTON,
     PAGE_TIMEOUT,
     PAYMENT_HISTORY_TEXT,
-    BASE_URL,
     RENTAL_STATUS_ROW_HEADER,
     RENTAL_STATUS_AVAILABLE_MARKER,
     RENTAL_STATUS_WAIT_MARKER,
     HOURS_MARKER,
     MINUTES_MARKER,
     SECONDS_MARKER,
+    TABLE_ROW_SELECTOR,
+    TABLE_CELL_SELECTOR,
+    TABLE_LINK_SELECTOR,
+    ROW_ROLE_SELECTOR,
+    ROWHEADER_ROLE_SELECTOR,
 )
 
 
@@ -34,7 +36,7 @@ def inspect_next_chapter(page):
     for index in range(chapter_blocks.count()):
         block = chapter_blocks.nth(index)
 
-        read_button = block.locator("a").filter(
+        read_button = block.locator(READ_LINK_SELECTOR).filter(
             has_text=READ_BUTTON_TEXT
         )
 
@@ -59,7 +61,7 @@ def inspect_next_chapter(page):
     print(f"Chapter blocks found: {chapter_blocks.count()}")
 
     return {
-        "status": "no_rent_button_found",
+        "status": "rental_button_not_found",
         "block": None,
     }
 
@@ -111,8 +113,8 @@ def open_rented_chapter(page):
 
     print("Waiting for the payment confirmation page...")
 
-    payment_row = page.locator("tr").filter(
-        has=page.locator("th", has_text=PAYMENT_HISTORY_TEXT)
+    payment_row = page.locator(TABLE_ROW_SELECTOR).filter(
+        has=page.locator(TABLE_CELL_SELECTOR, has_text=PAYMENT_HISTORY_TEXT)
     )
 
     payment_row.wait_for(
@@ -120,7 +122,7 @@ def open_rented_chapter(page):
         timeout=PAGE_TIMEOUT,
     )
 
-    chapter_link = payment_row.locator("td a")
+    chapter_link = payment_row.locator(TABLE_LINK_SELECTOR)
 
     chapter_link.wait_for(
         state="visible",
@@ -156,9 +158,9 @@ def get_chapter_wait_time(page):
     """Check whether the book has a free chapter available."""
 
     book_status = page.locator(
-        '[role="row"]'
+        ROW_ROLE_SELECTOR
     ).filter(
-        has=page.locator('[role="rowheader"]', has_text=RENTAL_STATUS_ROW_HEADER)
+        has=page.locator(ROWHEADER_ROLE_SELECTOR, has_text=RENTAL_STATUS_ROW_HEADER)
     )
 
     if book_status.count() == 0:
