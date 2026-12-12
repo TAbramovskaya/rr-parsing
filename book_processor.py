@@ -1,4 +1,6 @@
 
+import time
+
 from urllib.parse import urlsplit
 from html_parser import extract_chapter_text
 from google_docs import save_chapter_to_google_docs
@@ -15,9 +17,10 @@ from chapters import (
     inspect_next_chapter,
     rent_free_chapter,
     open_rented_chapter,
+    get_chapter_wait_time,
 )
 from downloader import save_page
-from books_config import save_books
+from books_config_utils import save_books
 
 
 def process_book(page, book, books):
@@ -34,22 +37,30 @@ def process_book(page, book, books):
 
     page.wait_for_timeout(PAGE_LOAD_DELAY)
 
-    result = inspect_next_chapter(
-        page,
-        book["last_available_href"],
-    )
+    wait_time = get_chapter_wait_time(page)
 
-    if result is None:
-        print("Could not identify the next chapter.")
-        return
+    if wait_time == 0:
+        print("Free chapter is available.")
 
-    chapter_page = page
+    elif 60 > wait_time > 0:
+        print(f"Chapter is not available yet.\nNeed to wait {wait_time} seconds.")
+        time.sleep(wait_time)
+
+    elif wait_time is None:
+        print("Could not proceed with unknown availability atatus.")
+        return None
+
+    if wait_time > 60:
+        print(f"Waiting time is too long: {wait_time} seconds. Adjust the script start time.")
+        return None
+
+    result = inspect_next_chapter(page)
 
     if result["status"] == "action_required":
 
         if DRY_RUN:
             print("DRY RUN: Rental skipped.")
-            return
+            return None
 
         rented = rent_free_chapter(
             page,
@@ -58,7 +69,7 @@ def process_book(page, book, books):
 
         if not rented:
             print("Free rental unavailable.")
-            return
+            return None
 
         print("Waiting for the chapter opening page...")
 
@@ -68,35 +79,18 @@ def process_book(page, book, books):
 
         new_href = urlsplit(chapter_page.url).path
 
-        if not new_href.endswith(CHAPTER_LINK_SUFFIX):
-            print("Unexpected chapter URL.")
-            print(f"Current URL: {chapter_page.url}")
-            return
-
-        print(f"New chapter URL: {new_href}")
-
         book["last_available_href"] = new_href
         save_books(books)
 
         print(f"Book configuration updated: new chapter href {book["last_available_href"]}.")
 
-    elif result["status"] == "available":
-
-        chapter_url = BASE_URL.rstrip("/") + result["href"]
-
-        print("Opening available chapter.")
-
-        page.goto(
-            chapter_url,
-            wait_until="domcontentloaded",
-            timeout=PAGE_TIMEOUT,
-        )
-
-        page.wait_for_timeout(PAGE_LOAD_DELAY)
+    elif result["status"] == 'no_rent_button_found':
+        print("Rental button not found.")
+        return None
 
     else:
-        print("Chapter is not available.")
-        return
+        print("Page inspection failed to identify the available chapter.")
+        return None
 
     html_file = save_page(chapter_page, book)
 
@@ -121,7 +115,7 @@ def parse_book_chapter(html_file):
     return chapter_text
 
 
-def upload_book_chapter(book, chapter_text):
+def upload_book_chapter(chapter_text, book, books):
     """Upload parsed chapter to Google Docs."""
 
     if not chapter_text or not chapter_text.strip():
@@ -144,4 +138,23 @@ def upload_book_chapter(book, chapter_text):
 
     book["chapter_number"] = new_chapter_number
 
+    save_books(books)
     print(f"Book configuration updated: new chapter number {book["chapter_number"]}.")
+
+
+def check_availability(page, book):
+    """Check the book rental status."""
+
+    print("\n" + "=" * 50)
+    print(f"Book: {book['name']}")
+    print("=" * 50)
+
+    page.goto(
+        book["url"],
+        wait_until="domcontentloaded",
+    )
+
+    page.wait_for_timeout(PAGE_LOAD_DELAY)
+
+    return get_chapter_wait_time(page)
+

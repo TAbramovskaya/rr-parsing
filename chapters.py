@@ -26,7 +26,7 @@ from config import (
 )
 
 
-def inspect_next_chapter(page, href):
+def inspect_next_chapter(page):
     """Find and inspect the next chapter."""
 
     chapter_blocks = page.locator(CHAPTER_BLOCK_SELECTOR)
@@ -41,17 +41,6 @@ def inspect_next_chapter(page, href):
         if read_button.count() > 0:
             continue
 
-        view_link = block.locator(
-            f'{READ_LINK_SELECTOR}[href$="{CHAPTER_LINK_SUFFIX}"]'
-        ).filter(has_text=READ_BUTTON_TEXT)
-
-        if view_link.count() > 0:
-            return {
-                "status": "available",
-                "href": view_link.first.get_attribute("href"),
-                "block": block,
-            }
-
         rental_button = block.get_by_role(
             "button",
             name=RENT_BUTTON_NAME,
@@ -63,15 +52,16 @@ def inspect_next_chapter(page, href):
 
             return {
                 "status": "action_required",
-                "href": None,
                 "block": block,
             }
 
     print("No suitable chapter found.")
     print(f"Chapter blocks found: {chapter_blocks.count()}")
 
-    return None
-
+    return {
+        "status": "no_rent_button_found",
+        "block": None,
+    }
 
 
 def rent_free_chapter(page, chapter_block):
@@ -148,7 +138,7 @@ def open_rented_chapter(page):
     if not href:
         raise RuntimeError("Chapter link has no href.")
 
-    chapter_url = urljoin(page.url, href).rstrip("/") + "/view"
+    chapter_url = urljoin(page.url, href).rstrip("/") + CHAPTER_LINK_SUFFIX
 
     print(f"Rented chapter link found: {href}")
     print(f"Opening rented chapter: {chapter_url}")

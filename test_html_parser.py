@@ -8,8 +8,8 @@ HTML_FILE = (
     Path.home()
     / "Desktop"
     / "Novel"
-    / "The Cunning Fish in the Forest"
-    / "교활한 숲속의 물고기 87화 - 리디.html"
+    / "Test"
+    / "test.html"
 )
 
 

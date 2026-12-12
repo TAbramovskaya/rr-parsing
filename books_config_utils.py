@@ -1,13 +1,18 @@
 
 import json
 
-from config import BOOKS_CONFIG_PATH
+from config import BOOKS_CONFIG_PATH, TEST_BOOKS_CONFIG_PATH, TEST_RUN
 
 
 def load_books():
     """Load book configurations from JSON."""
 
-    with BOOKS_CONFIG_PATH.open(
+    if TEST_RUN:
+        path = TEST_BOOKS_CONFIG_PATH
+    else:
+        path = BOOKS_CONFIG_PATH
+
+    with path.open(
         "r",
         encoding="utf-8",
     ) as file:
@@ -17,7 +22,12 @@ def load_books():
 def save_books(books):
     """Save updated book configurations to JSON."""
 
-    with BOOKS_CONFIG_PATH.open(
+    if TEST_RUN:
+        path = TEST_BOOKS_CONFIG_PATH
+    else:
+        path = BOOKS_CONFIG_PATH
+
+    with path.open(
         "w",
         encoding="utf-8",
     ) as file:

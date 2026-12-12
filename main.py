@@ -10,7 +10,7 @@ from book_processor import (
     parse_book_chapter,
     upload_book_chapter,
 )
-from books_config import load_books
+from books_config_utils import load_books
 
 
 def main():
@@ -29,7 +29,7 @@ def main():
 
                     chapter_text = parse_book_chapter(html_file)
 
-                    upload_book_chapter(book, chapter_text)
+                    upload_book_chapter(chapter_text, book, books)
 
                 except Exception as error:
                     print(
