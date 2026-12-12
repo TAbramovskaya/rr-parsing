@@ -1,4 +1,6 @@
 
+import re
+
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from urllib.parse import urljoin
@@ -15,6 +17,12 @@ from config import (
     PAGE_TIMEOUT,
     PAYMENT_HISTORY_TEXT,
     BASE_URL,
+    RENTAL_STATUS_ROW_HEADER,
+    RENTAL_STATUS_AVAILABLE_MARKER,
+    RENTAL_STATUS_WAIT_MARKER,
+    HOURS_MARKER,
+    MINUTES_MARKER,
+    SECONDS_MARKER,
 )
 
 
