@@ -9,13 +9,13 @@ from config import (
 )
 
 
-def start_browser(playwright):
+def start_browser(playwright, headless=True):
     """Launch a persistent Chrome browser."""
 
     context = playwright.chromium.launch_persistent_context(
         user_data_dir=str(PROFILE_DIR),
         channel="chrome",
-        headless=False,
+        headless=headless,
         locale=LOCALE,
         args=[
             "--disable-blink-features=AutomationControlled",

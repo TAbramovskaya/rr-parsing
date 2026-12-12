@@ -1,5 +1,6 @@
 
 import time
+import argparse
 
 from playwright.sync_api import sync_playwright
 
@@ -16,8 +17,17 @@ from books_config_utils import load_books
 def main():
     books = load_books()
 
+    arg_parser = argparse.ArgumentParser()
+    arg_parser.add_argument(
+        "--headless",
+        action="store_true",
+        help="Run browser in background"
+    )
+    args = arg_parser.parse_args()
+
+
     with sync_playwright() as playwright:
-        context, page = start_browser(playwright)
+        context, page = start_browser(playwright, headless=args.headless)
 
         try:
             for book in books:
@@ -40,7 +50,6 @@ def main():
                     time.sleep(BOOK_PROCESS_DELAY)
 
         finally:
-            input("\nPress Enter to close browser...")
             close_browser(context)
 
 
