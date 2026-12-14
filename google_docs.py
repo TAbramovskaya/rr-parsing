@@ -5,7 +5,7 @@ from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 
 from config import (
-    DOCS_DOCUMENT_ID,
+    DOCS_DOCUMENT_IDS,
     GOOGLE_CREDENTIALS_FILE,
     GOOGLE_TOKEN_FILE,
 )
@@ -50,11 +50,11 @@ def get_google_docs_service():
     )
 
 
-def get_document_tabs(service):
+def get_document_tabs(service, docs_document_id):
     """Retrieve all document tabs, including nested tabs."""
 
     document = service.documents().get(
-        documentId=DOCS_DOCUMENT_ID,
+        documentId=docs_document_id,
         includeTabsContent=True,
     ).execute()
 
@@ -80,10 +80,10 @@ def find_tab_by_title(tabs, title):
     return None
 
 
-def create_chapter_tab(service, book_name, chapter_title):
+def create_chapter_tab(service, book_name, chapter_title, docs_document_id):
     """Create a chapter tab inside the corresponding book tab."""
 
-    tabs = get_document_tabs(service)
+    tabs = get_document_tabs(service, docs_document_id)
 
     book_tab = None
 
@@ -103,7 +103,7 @@ def create_chapter_tab(service, book_name, chapter_title):
 
     existing_chapter = find_tab_by_title(
         book_tab.get("childTabs", []),
-        chapter_title,
+        chapter_title
     )
 
     if existing_chapter:
@@ -112,7 +112,7 @@ def create_chapter_tab(service, book_name, chapter_title):
         )
 
     service.documents().batchUpdate(
-        documentId=DOCS_DOCUMENT_ID,
+        documentId=docs_document_id,
         body={
             "requests": [
                 {
@@ -127,11 +127,11 @@ def create_chapter_tab(service, book_name, chapter_title):
         },
     ).execute()
 
-    updated_tabs = get_document_tabs(service)
+    updated_tabs = get_document_tabs(service, docs_document_id)
 
     updated_book_tab = find_tab_by_title(
         updated_tabs,
-        book_name,
+        book_name
     )
 
     if updated_book_tab is None:
@@ -141,7 +141,7 @@ def create_chapter_tab(service, book_name, chapter_title):
 
     chapter_tab = find_tab_by_title(
         updated_book_tab.get("childTabs", []),
-        chapter_title,
+        chapter_title
     )
 
     if chapter_tab is None:
@@ -152,14 +152,14 @@ def create_chapter_tab(service, book_name, chapter_title):
     return chapter_tab["tabProperties"]["tabId"]
 
 
-def write_chapter_text(service, tab_id, chapter_text):
+def write_chapter_text(service, tab_id, chapter_text, docs_document_id):
     """Insert chapter text into the specified tab."""
 
     if not chapter_text.strip():
         raise ValueError("Chapter text is empty.")
 
     service.documents().batchUpdate(
-        documentId=DOCS_DOCUMENT_ID,
+        documentId=docs_document_id,
         body={
             "requests": [
                 {
@@ -180,6 +180,7 @@ def save_chapter_to_google_docs(
     short_name,
     chapter_number,
     chapter_text,
+    document_number
 ):
     """Create a chapter tab and save its text."""
 
@@ -187,16 +188,20 @@ def save_chapter_to_google_docs(
 
     chapter_title = f"{short_name} {chapter_number}"
 
+    docs_document_id = DOCS_DOCUMENT_IDS[document_number]
+
     tab_id = create_chapter_tab(
         service,
         book_name,
         chapter_title,
+        docs_document_id
     )
 
     write_chapter_text(
         service,
         tab_id,
         chapter_text,
+        docs_document_id
     )
 
     print(f"Chapter saved to Google Docs: {chapter_title}")

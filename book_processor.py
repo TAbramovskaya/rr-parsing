@@ -137,6 +137,7 @@ def upload_book_chapter(chapter_text, book, books):
         short_name=book["short_name"],
         chapter_number=new_chapter_number,
         chapter_text=chapter_text,
+        document_number=book["docs_document_number"]
     )
 
     print("Chapter uploaded successfully.")
