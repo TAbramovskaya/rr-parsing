@@ -6,7 +6,7 @@ import argparse
 from playwright.sync_api import sync_playwright
 
 from config import BOOK_PROCESS_DELAY
-from browser import start_browser, close_browser
+from services.browser import start_browser, close_browser
 from book_processor import (
     process_book,
     parse_book_chapter,

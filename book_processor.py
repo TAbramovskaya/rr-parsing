@@ -3,11 +3,13 @@ import time
 
 from urllib.parse import urlsplit
 from html_parser import extract_chapter_text
-from google_docs import save_chapter_to_google_docs
+from services.google_docs import save_chapter_to_google_docs
 from pathlib import Path
 
 from config import (
     PAGE_LOAD_DELAY,
+    WAITING_TIME_REFRESH,
+    PAGE_TIMEOUT,
     DRY_RUN,
 )
 
@@ -17,7 +19,7 @@ from chapters import (
     open_rented_chapter,
     get_chapter_wait_time,
 )
-from downloader import save_page
+from services.downloader import save_page
 from books_config_utils import save_books
 
 
@@ -35,22 +37,37 @@ def process_book(page, book, books):
 
     page.wait_for_timeout(PAGE_LOAD_DELAY)
 
-    wait_time = get_chapter_wait_time(page)
+    while True:
+        wait_time = get_chapter_wait_time(page)
 
-    if wait_time == 0:
-        print("Free chapter is available.")
+        if wait_time is None:
+            print("Could not proceed with unknown availability status.")
+            return None
 
-    elif 60 > wait_time > 0:
-        print(f"Chapter is not available yet.\nNeed to wait {wait_time} seconds.")
-        time.sleep(wait_time)
+        if wait_time == 0:
+            print("Free chapter is available.")
+            break
 
-    elif wait_time is None:
-        print("Could not proceed with unknown availability atatus.")
-        return None
+        if wait_time > 120:
+            print(
+                f"Waiting time is too long: {wait_time} seconds. "
+                "Adjust the script start time."
+            )
+            return None
 
-    if wait_time > 60:
-        print(f"Waiting time is too long: {wait_time} seconds. Adjust the script start time.")
-        return None
+        print(
+            f"Chapter is not available yet.\n"
+            f"Waiting {WAITING_TIME_REFRESH} seconds before checking again."
+        )
+
+        time.sleep(WAITING_TIME_REFRESH)
+
+        page.reload(
+            wait_until="domcontentloaded",
+            timeout=PAGE_TIMEOUT,
+        )
+
+        page.wait_for_timeout(PAGE_LOAD_DELAY)
 
     result = inspect_next_chapter(page)
 
