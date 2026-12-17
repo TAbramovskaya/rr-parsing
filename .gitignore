@@ -1,6 +1,7 @@
 config.py
 books.json
 test_books.json
+processed_chapters.txt
 cron.log
 rr_profile/
 __pycache__/
