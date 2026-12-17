@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 from html_parser import extract_chapter_text
 from services.google_docs import save_chapter_to_google_docs
 from pathlib import Path
+from datetime import datetime
 
 from config import (
     PAGE_LOAD_DELAY,
@@ -27,7 +28,7 @@ def process_book(page, book, books):
     """Process a single book."""
 
     print("\n" + "=" * 50)
-    print(f"Book: {book['name']}")
+    print(f"Book: {book['name']} at {datetime.now():%H:%M:%S}")
     print("=" * 50)
 
     page.goto(
