@@ -63,6 +63,7 @@ def process_book(page, book, books):
         rented = rent_free_chapter(
             page,
             result["block"],
+            result["chapter_title"],
         )
 
         if not rented:

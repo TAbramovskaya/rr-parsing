@@ -25,6 +25,8 @@ from config import (
     TABLE_LINK_SELECTOR,
     ROW_ROLE_SELECTOR,
     ROWHEADER_ROLE_SELECTOR,
+    CHAPTER_TITLE_SELECTOR,
+    PROCESSED_CHAPTERS_FILE,
 )
 
 
@@ -49,12 +51,22 @@ def inspect_next_chapter(page):
             exact=True,
         )
 
+        chapter_title = (
+            block.locator(CHAPTER_TITLE_SELECTOR)
+            .text_content()
+            .strip()
+        )
+
+        if is_chapter_processed(chapter_title):
+            continue
+
         if rental_button.count() > 0:
             print(f"First rentable chapter found at position {index}.")
 
             return {
                 "status": "action_required",
                 "block": block,
+                "chapter_title": chapter_title,
             }
 
     print("No suitable chapter found.")
@@ -63,10 +75,11 @@ def inspect_next_chapter(page):
     return {
         "status": "rental_button_not_found",
         "block": None,
+        "chapter_title": None,
     }
 
 
-def rent_free_chapter(page, chapter_block):
+def rent_free_chapter(page, chapter_block, chapter_title):
     """Rent a chapter only when the free waiting option is available."""
 
     rental_button = chapter_block.get_by_role(
@@ -74,10 +87,6 @@ def rent_free_chapter(page, chapter_block):
         name=RENT_BUTTON_NAME,
         exact=True,
     )
-
-    if rental_button.count() == 0:
-        print("Rental button not found.")
-        return False
 
     rental_button.click()
 
@@ -104,6 +113,7 @@ def rent_free_chapter(page, chapter_block):
     free_button.click()
 
     print("Free rental confirmed.")
+    write_processed_chapter(chapter_title)
 
     return True
 
@@ -193,3 +203,19 @@ def get_waiting_time(text):
     )
 
     return total_seconds
+
+
+def is_chapter_processed(chapter_title):
+    if not PROCESSED_CHAPTERS_FILE.exists():
+        return False
+
+    processed_chapters = PROCESSED_CHAPTERS_FILE.read_text(
+        encoding="utf-8"
+    ).splitlines()
+
+    return chapter_title in processed_chapters
+
+
+def write_processed_chapter(chapter_title):
+    with PROCESSED_CHAPTERS_FILE.open("a", encoding="utf-8") as file:
+        file.write(f"{chapter_title}\n")
