@@ -2,6 +2,7 @@
 import re
 
 from urllib.parse import urljoin
+from datetime import datetime
 
 from config import (
     CHAPTER_BLOCK_SELECTOR,
@@ -27,13 +28,63 @@ from config import (
     ROWHEADER_ROLE_SELECTOR,
     CHAPTER_TITLE_SELECTOR,
     PROCESSED_CHAPTERS_FILE,
+    EXPAND_MORE_BUTTON_TEXT,
+    EXPAND_MORE_BUTTON_LOCATOR,
+    PAGE_LOAD_DELAY,
 )
 
 
 def inspect_next_chapter(page):
     """Find and inspect the next chapter."""
 
-    chapter_blocks = page.locator(CHAPTER_BLOCK_SELECTOR)
+    for attempt in range(2):
+        chapter_blocks = page.locator(CHAPTER_BLOCK_SELECTOR)
+
+        result = find_next_chapter(chapter_blocks)
+
+        if result is not None:
+            return result
+
+        # Don't try to expand again after the second search.
+        if attempt == 1:
+            break
+
+        print(
+            f"Trying to find the expand button at "
+            f"{datetime.now().strftime('%H:%M:%S')}."
+        )
+
+        more_button = page.locator(
+            EXPAND_MORE_BUTTON_LOCATOR
+        ).get_by_role(
+            "button",
+            name=EXPAND_MORE_BUTTON_TEXT,
+            exact=True,
+        )
+
+        if more_button.count() == 0:
+            break
+
+        print("Loading more chapters...")
+        more_button.click()
+
+        page.wait_for_load_state("domcontentloaded")
+        page.wait_for_timeout(PAGE_LOAD_DELAY)
+
+
+    print("No suitable chapter found.")
+
+    return {
+        "status": "rental_button_not_found",
+        "block": None,
+        "chapter_title": None,
+    }
+
+
+def find_next_chapter(chapter_blocks):
+    """Find the first suitable chapter in the given blocks."""
+
+    print(f"Chapter blocks found: {chapter_blocks.count()}")
 
     for index in range(chapter_blocks.count()):
         block = chapter_blocks.nth(index)
@@ -69,14 +120,7 @@ def inspect_next_chapter(page):
                 "chapter_title": chapter_title,
             }
 
-    print("No suitable chapter found.")
-    print(f"Chapter blocks found: {chapter_blocks.count()}")
-
-    return {
-        "status": "rental_button_not_found",
-        "block": None,
-        "chapter_title": None,
-    }
+    return None
 
 
 def rent_free_chapter(page, chapter_block, chapter_title):
