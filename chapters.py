@@ -3,6 +3,7 @@ import re
 
 from urllib.parse import urljoin
 from datetime import datetime
+from playwright.sync_api import TimeoutError
 
 from config import (
     CHAPTER_BLOCK_SELECTOR,
@@ -49,10 +50,7 @@ def inspect_next_chapter(page):
         if attempt == 1:
             break
 
-        print(
-            f"Trying to find the expand button at "
-            f"{datetime.now().strftime('%H:%M:%S')}."
-        )
+        print(f"Trying to find the expand button {datetime.now().strftime('%H:%M:%S')}.")
 
         more_button = page.locator(
             EXPAND_MORE_BUTTON_LOCATOR
@@ -70,7 +68,6 @@ def inspect_next_chapter(page):
 
         page.wait_for_load_state("domcontentloaded")
         page.wait_for_timeout(PAGE_LOAD_DELAY)
-
 
     print("No suitable chapter found.")
 
@@ -134,13 +131,16 @@ def rent_free_chapter(page, chapter_block, chapter_title):
 
     rental_button.click()
 
-    page.wait_for_timeout(1000)
-
     free_option = page.locator(
         f'{RENTAL_SELECT_SELECTOR} option[value="{FREE_RENTAL_OPTION_VALUE}"]'
     )
 
-    if free_option.count() == 0:
+    try:
+        free_option.wait_for(
+            state="attached",
+            timeout=PAGE_TIMEOUT,
+        )
+    except TimeoutError:
         print("Free rental option not found. Skipping.")
         return False
 
@@ -150,7 +150,12 @@ def rent_free_chapter(page, chapter_block, chapter_title):
         exact=True,
     )
 
-    if free_button.count() == 0:
+    try:
+        free_button.wait_for(
+            state="visible",
+            timeout=PAGE_TIMEOUT,
+        )
+    except TimeoutError:
         print("Free rental button not found.")
         return False
 
