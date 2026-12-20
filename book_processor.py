@@ -28,7 +28,7 @@ def process_book(page, book, books):
     """Process a single book."""
 
     print("\n" + "=" * 50)
-    print(f"Book: {book['name']} at {datetime.now():%H:%M:%S}")
+    print(f"Book: {book['name']} {datetime.now():%H:%M:%S}")
     print("=" * 50)
 
     page.goto(
